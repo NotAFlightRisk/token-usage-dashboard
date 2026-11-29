@@ -690,6 +690,10 @@
     .bar {
       position: static;
     }
+
+    .filters {
+      flex-basis: 100%;
+    }
   }
 
   @media (max-width: 900px) {

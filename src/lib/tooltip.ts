@@ -45,7 +45,6 @@ export const tooltip: Action<Element, string | undefined> = (node, text) => {
   return {
     update: (next) => {
       current = next;
-      if (next) node.setAttribute('aria-label', node.getAttribute('aria-label') ?? next);
     },
     destroy: () => {
       hide();

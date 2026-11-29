@@ -352,6 +352,7 @@
 </header>
 
 <main>
+  <h1 class="visually-hidden">Token usage dashboard</h1>
   <Figures
     totals={usage.totals}
     previous={usage.previous}

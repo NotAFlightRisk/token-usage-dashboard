@@ -28,32 +28,40 @@
   const peak = $derived(Math.max(1, ...rows.map((row) => row.value)));
 </script>
 
+{#snippet rowContent(row: Row)}
+  <span class="fill" style="width: {(row.value / peak) * 100}%; background: {row.colour}"></span>
+  <span class="label">
+    {#if row.mark}
+      <Mark id={row.mark} label={row.label} colour={row.colour} size={15} decorative />
+    {:else}
+      <i class="dot" style="background: {row.colour}"></i>
+    {/if}
+    <b>{row.label}</b>
+    {#if row.detail}<em>{row.detail}</em>{/if}
+  </span>
+  <span class="value num">{row.display}</span>
+{/snippet}
+
 {#if rows.length}
   <ul class="bars">
     {#each rows as row (row.id)}
       <li>
-        <svelte:element
-          this={onpick ? 'button' : 'div'}
-          class="row"
-          class:on={active.includes(row.id)}
-          role={onpick ? 'button' : undefined}
-          tabindex={onpick ? 0 : undefined}
-          use:tooltip={row.hint}
-          onclick={() => onpick?.(row.id)}
-        >
-          <span class="fill" style="width: {(row.value / peak) * 100}%; background: {row.colour}"
-          ></span>
-          <span class="label">
-            {#if row.mark}
-              <Mark id={row.mark} label={row.label} colour={row.colour} size={15} />
-            {:else}
-              <i class="dot" style="background: {row.colour}"></i>
-            {/if}
-            <b>{row.label}</b>
-            {#if row.detail}<em>{row.detail}</em>{/if}
-          </span>
-          <span class="value num">{row.display}</span>
-        </svelte:element>
+        {#if onpick}
+          <button
+            type="button"
+            class="row"
+            class:on={active.includes(row.id)}
+            aria-pressed={active.includes(row.id)}
+            use:tooltip={row.hint}
+            onclick={() => onpick?.(row.id)}
+          >
+            {@render rowContent(row)}
+          </button>
+        {:else}
+          <div class="row" class:on={active.includes(row.id)} use:tooltip={row.hint}>
+            {@render rowContent(row)}
+          </div>
+        {/if}
       </li>
     {/each}
   </ul>

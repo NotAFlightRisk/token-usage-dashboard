@@ -5,8 +5,9 @@
     id,
     label,
     colour,
-    size = 16
-  }: { id: string; label: string; colour?: string; size?: number } = $props();
+    size = 16,
+    decorative = false
+  }: { id: string; label: string; colour?: string; size?: number; decorative?: boolean } = $props();
 
   const path = $derived(MARKS[id]);
   const initials = $derived(
@@ -25,8 +26,9 @@
   viewBox="0 0 24 24"
   width={size}
   height={size}
-  role="img"
-  aria-label={label}
+  aria-hidden={decorative || undefined}
+  role={decorative ? undefined : 'img'}
+  aria-label={decorative ? undefined : label}
   style:color={colour}
 >
   {#if path}

@@ -14,6 +14,7 @@
   let open = $state(false);
   let query = $state('');
   let wrapper: HTMLDivElement;
+  let trigger: HTMLButtonElement;
 
   const shown = $derived(
     options.filter((option) => format(option).toLowerCase().includes(query.toLowerCase()))
@@ -28,12 +29,20 @@
   const away = (event: MouseEvent) => {
     if (open && !wrapper.contains(event.target as Node)) open = false;
   };
+
+  const keydown = (event: KeyboardEvent) => {
+    if (!open || event.key !== 'Escape') return;
+    event.preventDefault();
+    open = false;
+    trigger.focus();
+  };
 </script>
 
-<svelte:window onclick={away} />
+<svelte:window onclick={away} onkeydown={keydown} />
 
 <div class="select" bind:this={wrapper}>
   <button
+    bind:this={trigger}
     type="button"
     class="trigger"
     class:on={selected.length > 0}

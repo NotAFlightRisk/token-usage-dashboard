@@ -31,6 +31,7 @@
 <style>
   .segmented {
     display: inline-flex;
+    flex-wrap: wrap;
     padding: 3px;
     gap: 2px;
     background: var(--surface-2);

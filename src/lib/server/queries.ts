@@ -109,6 +109,16 @@ function grouped(column: string, filters: Filters, overrides: Record<string, Rat
 const totals = (filters: Filters, overrides: Record<string, Rate>): Slice =>
   grouped("''", filters, overrides)[0] ?? blank('');
 
+/** The Projects panel only draws 8, sorted by any of these, so the rest can stay home */
+function top(slices: Slice[], count = 8): Slice[] {
+  const keep = new Set(
+    (['total', 'cost', 'sessions'] as const).flatMap((field) =>
+      slices.toSorted((a, b) => (b[field] ?? 0) - (a[field] ?? 0)).slice(0, count)
+    )
+  );
+  return slices.filter((slice) => keep.has(slice));
+}
+
 function series(filters: Filters, column: string, overrides: Record<string, Rate>): DayPoint[] {
   const clause = where(filters);
   const rows = db()
@@ -245,6 +255,9 @@ const distinct = (column: string) =>
     .map((row) => String(row.value))
     .filter(Boolean);
 
+const windows = () =>
+  db().prepare('select * from windows order by window_minutes, tool').all() as WindowRow[];
+
 const memo = new Map<string, Usage>();
 let memoFor = -1;
 
@@ -258,9 +271,10 @@ export function usage(filters: Filters): Usage {
     memoFor = scannedAt;
   }
 
-  const key = JSON.stringify(filters);
+  const { to, ...rest } = filters;
+  const key = JSON.stringify(rest);
   const hit = memo.get(key);
-  if (hit) return { ...hit, problems: problems() };
+  if (hit) return { ...hit, windows: windows(), problems: problems() };
 
   const fresh = rollup(filters);
   memo.set(key, fresh);
@@ -283,15 +297,13 @@ function rollup(filters: Filters): Usage {
     previous: totals(previous, overrides),
     byTool: grouped('tool', filters, overrides),
     byModel,
-    byProject: grouped('project', filters, overrides),
+    byProject: top(grouped('project', filters, overrides)),
     series: series(filters, 'tool', overrides),
     seriesByModel: series(filters, 'model', overrides),
     calendar: calendar(filters, overrides),
     clock: clock(filters),
     sessions: sessions(filters, overrides),
-    windows: db()
-      .prepare('select * from windows order by window_minutes, tool')
-      .all() as WindowRow[],
+    windows: windows(),
     options: { tools: distinct('tool'), models: distinct('model'), projects: distinct('project') },
     unpriced: byModel.filter((slice) => slice.cost === null).map((slice) => slice.key),
     sources: state.sources,

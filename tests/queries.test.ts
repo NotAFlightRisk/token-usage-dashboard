@@ -164,4 +164,37 @@ describe('usage', () => {
     expect(result.calendar).toHaveLength(1);
     expect(result.calendar[0].total).toBe(2_000_000);
   });
+
+  it('reuses the rollup when only the end of the range has moved', () => {
+    const first = usage(filters({ projects: ['/work/two'] }));
+    const later = usage(filters({ projects: ['/work/two'], to: now + 2 * DAY }));
+    expect(later.byModel).toBe(first.byModel);
+  });
+
+  it('reads the subscription windows fresh, even from a cached rollup', () => {
+    usage(filters({ projects: ['/work/two'] }));
+    handle
+      .prepare(
+        'insert into windows (id, tool, label, used_percent, window_minutes, seen_at)' +
+          " values ('claude-five_hour', 'claude-code', '5 hours', 40, 300, ?)"
+      )
+      .run(now);
+
+    expect(usage(filters({ projects: ['/work/two'] })).windows).toHaveLength(1);
+  });
+
+  it('only sends the projects that are top 8 by tokens, cost or sessions', () => {
+    const projects = Array.from({ length: 11 }, (_, index) => `/work/top-${index}`);
+    projects.slice(0, 8).forEach((project, index) => {
+      add(`big-${index}`, 'codex', 'a-model-nobody-priced', project, 1, 1000);
+    });
+    add('priced', 'codex', 'gpt-5.6-sol', projects[8], 1, 10);
+    for (let session = 0; session < 9; session++)
+      add(`busy-${session}`, 'codex', 'a-model-nobody-priced', projects[9], 1, 1);
+    add('quiet', 'codex', 'a-model-nobody-priced', projects[10], 1, 1);
+
+    const result = usage(filters({ projects }));
+    expect(result.byProject.map((slice) => slice.key).sort()).toEqual(projects.slice(0, 10).sort());
+    expect(result.options.projects).toContain(projects[10]);
+  });
 });

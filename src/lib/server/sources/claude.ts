@@ -4,11 +4,7 @@ import { jsonLines, num, type Event, type FileSource, type Parsed } from './type
 
 type Usage = Record<string, number | Record<string, number>>;
 
-/**
- * A streaming message is rewritten in place under one `message.id`, so the caller keeps the
- * highest value it has seen per field. Session comes off the line, never the filename, or a
- * subagent's tokens land under the wrong session.
- */
+/** A streamed message.id is rewritten in place, and session comes off the line */
 export const claudeCode: FileSource = {
   id: 'claude-code',
   label: 'Claude Code',

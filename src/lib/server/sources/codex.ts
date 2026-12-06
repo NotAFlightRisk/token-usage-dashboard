@@ -24,11 +24,7 @@ function window(id: string, limit: Limit | undefined, plan: string, seenAt: numb
   };
 }
 
-/**
- * Keyed on the rollout plus its running cumulative total. The total dedupes the identical
- * `token_count` Codex writes again at the end of a rollout; the rollout keeps a resumed session
- * that restarts its counter from colliding with the original.
- */
+/** Rollout plus running total, so a repeated or restarted token_count can't collide */
 export const codex: FileSource = {
   id: 'codex',
   label: 'Codex',

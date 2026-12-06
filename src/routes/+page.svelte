@@ -20,15 +20,7 @@
   import Mark from '#lib/logos/Mark.svelte';
   import { tooltip } from '#lib/tooltip.js';
   import { RANGES, rangeLabel } from '#lib/range.js';
-  import {
-    compact,
-    full,
-    modelName,
-    money,
-    moneyCompact,
-    projectName,
-    relative
-  } from '#lib/format.js';
+  import { compact, full, modelName, money, projectName, relative } from '#lib/format.js';
   import { modelColours, providerFor, providerMeta, toolMeta } from '#lib/providers.js';
   import type { Usage } from '#lib/types.js';
   import type { PageData } from './$types';

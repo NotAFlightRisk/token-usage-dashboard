@@ -3,6 +3,8 @@ services:
     image: notaflightrisk/token-usage-dashboard:latest
     ports:
       - '127.0.0.1:8080:8080'
+    environment:
+      TZ: ${TZ:-UTC}
     volumes:
       - ${HOME}/.claude:/home/node/.claude:ro
       - ${HOME}/.codex:/home/node/.codex:ro

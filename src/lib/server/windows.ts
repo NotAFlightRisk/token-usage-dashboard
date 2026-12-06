@@ -49,10 +49,7 @@ async function token(): Promise<string> {
   return access;
 }
 
-/**
- * Subscription windows straight from the account, which is the only place they exist. Asked for
- * far less often than the scan runs, since the endpoint rate-limits and the numbers barely move.
- */
+/** Asked far less often than the scan runs, as the endpoint rate-limits */
 export async function refreshClaudeWindows(force = false): Promise<void> {
   if (!settings().claudeWindows) {
     resolve('windows:claude');

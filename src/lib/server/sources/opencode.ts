@@ -99,16 +99,10 @@ function read(path: string): Parsed {
   }
 }
 
-/**
- * READONLY and CANTOPEN, which is what a :ro mount says when it can't make the -shm. Once OpenCode
- * has closed the database, it's all in the main file anyway.
- */
+/** READONLY and CANTOPEN, what a :ro mount says when it can't make the -shm */
 const SHM_REFUSED = new Set([8, 14]);
 
-/**
- * 1.x keeps messages in `message`, 2.x in `session_message`, and 2.x copies the old ones across
- * under the same ids, so reading both counts nothing twice.
- */
+/** 2.x copies `message` into `session_message` under the same ids, so none count twice */
 export const opencode: DbSource = {
   id: 'opencode',
   label: 'OpenCode',

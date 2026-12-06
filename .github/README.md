@@ -79,10 +79,12 @@ we can read, it can go in - open an issue with a sample and we'll have a look.
 ### Option 1: Docker
 
 The image is on DockerHub ([`notaflightrisk/token-usage-dashboard`](https://hub.docker.com/r/notaflightrisk/token-usage-dashboard))
-and GHCR. Mount the directories you want read, plus somewhere to keep the database:
+and GHCR. Mount the directories you want read, plus somewhere to keep the database, and set `TZ`
+or days and hours come out in UTC:
 
 ```shell
 docker run -p 127.0.0.1:8080:8080 \
+  -e TZ=Europe/London \
   -v ~/.claude:/home/node/.claude:ro \
   -v ~/.codex:/home/node/.codex:ro \
   -v ~/.local/share/opencode:/home/node/.local/share/opencode:ro \

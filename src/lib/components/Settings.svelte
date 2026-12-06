@@ -1,5 +1,6 @@
 <script lang="ts">
   import { RANGES } from '#lib/range.js';
+  import { SCAN_INTERVALS } from '#lib/intervals.js';
   import { relative } from '#lib/format.js';
   import { RATES, type Rate } from '#lib/pricing.js';
   import { THEMES, type Theme } from '#lib/themes.js';
@@ -160,10 +161,9 @@
           value={String(saved.scanIntervalSec)}
           onchange={(event) => onsave({ scanIntervalSec: Number(event.currentTarget.value) })}
         >
-          <option value="30">30 seconds</option>
-          <option value="120">2 minutes</option>
-          <option value="600">10 minutes</option>
-          <option value="3600">an hour</option>
+          {#each SCAN_INTERVALS as interval (interval.seconds)}
+            <option value={String(interval.seconds)}>{interval.label}</option>
+          {/each}
         </select>
       </label>
       <label class="check">

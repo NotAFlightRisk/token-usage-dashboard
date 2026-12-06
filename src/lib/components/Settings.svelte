@@ -48,7 +48,8 @@
   function addPrice() {
     const input = Number(priceIn);
     const output = Number(priceOut);
-    if (!priceModel.trim() || !Number.isFinite(input) || !Number.isFinite(output)) return;
+    const priced = [input, output].every((value) => Number.isFinite(value) && value >= 0);
+    if (!priceModel.trim() || !priced) return;
     onsave({
       prices: {
         ...saved.prices,

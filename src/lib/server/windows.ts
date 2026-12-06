@@ -11,6 +11,7 @@ const LABELS: Record<string, [string, number]> = {
   five_hour: ['Claude 5-hour', 300],
   seven_day: ['Claude 7-day', 10080],
   seven_day_opus: ['Claude 7-day (Opus)', 10080],
+  seven_day_sonnet: ['Claude 7-day (Sonnet)', 10080],
   seven_day_oauth_apps: ['Claude 7-day (apps)', 10080]
 };
 
@@ -19,6 +20,14 @@ type Window = { used_percentage?: number; utilization?: number; resets_at?: stri
 const EVERY = 10 * 60_000;
 const AFTER_429 = 30 * 60_000;
 let nextAt = 0;
+let limitedUntil = 0;
+
+function forget(kept: string[] = []): void {
+  const holes = kept.map(() => '?').join(', ');
+  db()
+    .prepare(`delete from windows where tool = 'claude-code' and id not in (${holes})`)
+    .run(...kept);
+}
 
 const percent = (window: Window) => window.used_percentage ?? window.utilization;
 
@@ -45,9 +54,13 @@ async function token(): Promise<string> {
  * far less often than the scan runs, since the endpoint rate-limits and the numbers barely move.
  */
 export async function refreshClaudeWindows(force = false): Promise<void> {
-  if (!settings().claudeWindows) return;
-  if (!force && Date.now() < nextAt) return;
-  nextAt = Date.now() + EVERY;
+  if (!settings().claudeWindows) {
+    resolve('windows:claude');
+    return forget();
+  }
+  const now = Date.now();
+  if (now < limitedUntil || (!force && now < nextAt)) return;
+  nextAt = now + EVERY;
 
   try {
     const response = await fetch(ENDPOINT, {
@@ -68,28 +81,21 @@ export async function refreshClaudeWindows(force = false): Promise<void> {
         ' seen_at = excluded.seen_at'
     );
     const seenAt = Date.now();
-    let found = 0;
+    const kept: string[] = [];
 
     for (const [key, [label, minutes]] of Object.entries(LABELS)) {
       const window = body[key];
       if (!window || percent(window) === undefined) continue;
-      insert.run(
-        `claude-${key}`,
-        'claude-code',
-        label,
-        percent(window)!,
-        minutes,
-        resets(window),
-        '',
-        seenAt
-      );
-      found += 1;
+      const id = `claude-${key}`;
+      kept.push(id);
+      insert.run(id, 'claude-code', label, percent(window)!, minutes, resets(window), '', seenAt);
     }
-    if (!found) throw new Error('the usage endpoint returned no windows we recognise');
+    if (!kept.length) throw new Error('the usage endpoint returned no windows we recognise');
+    forget(kept);
     resolve('windows:claude');
   } catch (error) {
     const limited = describe(error).includes('429');
-    if (limited) nextAt = Date.now() + AFTER_429;
+    if (limited) limitedUntil = Date.now() + AFTER_429;
     report({
       id: 'windows:claude',
       level: 'info',

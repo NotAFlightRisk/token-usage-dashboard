@@ -1,6 +1,11 @@
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { claudeCode } from '../src/lib/server/sources/claude';
 import { codex } from '../src/lib/server/sources/codex';
+import { opencode } from '../src/lib/server/sources/opencode';
 
 const claudeLine = (id: string, usage: Record<string, unknown>, extra = {}) =>
   JSON.stringify({
@@ -188,5 +193,84 @@ describe('event identity across files', () => {
     const { events } = codex.parse('/s/rollout-2026-09-08T09-00-00-abc.jsonl', text);
 
     expect(events[0].session).toBe('rollout-2026-09-08T09-00-00-abc');
+  });
+});
+
+describe('the OpenCode reader', () => {
+  const tokens = { input: 10, output: 20, reasoning: 5, cache: { read: 100, write: 1 } };
+  const assistant = (model: string, created: number) => ({
+    role: 'assistant',
+    providerID: 'openai',
+    modelID: model,
+    time: { created },
+    path: { cwd: '/work/old' },
+    tokens
+  });
+
+  const build = () => {
+    const path = join(mkdtempSync(join(tmpdir(), 'opencode-')), 'opencode.db');
+    const db = new DatabaseSync(path);
+    db.exec(`
+      create table session (id text, directory text, version text);
+      create table message (id text, session_id text, data text);
+      create table session_v2 (id text, directory text, version text);
+      create table session_message (id text, session_id text, type text, data text);
+    `);
+    const run = (sql: string, ...values: string[]) => db.prepare(sql).run(...values);
+    run("insert into session values ('ses_old', '/work/old', '1.3.17')");
+    run("insert into session values ('ses_new', '/work/old', '1.19.6')");
+    run("insert into session_v2 values ('ses_new', '/work/new', '1.19.6')");
+    run("insert into session values ('ses_mid', '/work/mid', '1.19.6')");
+    const v1 = (id: string, session: string, data: object) =>
+      run('insert into message values (?, ?, ?)', id, session, JSON.stringify(data));
+    v1('msg_a', 'ses_old', assistant('gpt-5', 1_700_000_000_000));
+    v1('msg_b', 'ses_new', assistant('gpt-5.5', 1_800_000_000_000));
+    v1('msg_c', 'ses_new', { role: 'user', time: { created: 1_800_000_000_000 } });
+    const v2 = (id: string, type: string, data: object, session = 'ses_new') =>
+      run(
+        'insert into session_message values (?, ?, ?, ?)',
+        id,
+        session,
+        type,
+        JSON.stringify(data)
+      );
+    const model = { id: 'gpt-5.5', providerID: 'openai' };
+    v2('msg_b', 'assistant', { model, time: { created: 1_800_000_000_000 }, tokens });
+    v2('msg_d', 'assistant', { model, time: { created: 1_800_000_100_000 }, tokens });
+    v2('msg_e', 'assistant', { model, time: { created: 1_800_000_200_000 } });
+    v2('msg_f', 'user', { time: { created: 1_800_000_000_000 } });
+    v2('msg_g', 'assistant', { model, time: { created: 1_800_000_300_000 }, tokens }, 'ses_mid');
+    db.close();
+    return path;
+  };
+
+  it('reads both tables, and a message copied across keeps its one id', () => {
+    const { events } = opencode.load(build());
+    const ids = events.map((event) => event.id).sort();
+
+    expect(ids).toEqual([
+      'opencode:msg_a',
+      'opencode:msg_b',
+      'opencode:msg_b',
+      'opencode:msg_d',
+      'opencode:msg_g'
+    ]);
+    expect(events.find((event) => event.id === 'opencode:msg_d')).toMatchObject({
+      model: 'openai/gpt-5.5',
+      session: 'ses_new',
+      project: '/work/new',
+      cache_read: 100
+    });
+    expect(events.find((event) => event.id === 'opencode:msg_g')?.project).toBe('/work/mid');
+  });
+
+  it('adds reasoning back into output only for sessions begun on 1.4 or later', () => {
+    const { events } = opencode.load(build());
+    const output = (id: string) => events.find((event) => event.id === id)?.output;
+
+    expect(output('opencode:msg_a')).toBe(20);
+    expect(output('opencode:msg_d')).toBe(25);
+    expect(output('opencode:msg_g')).toBe(25);
+    expect(events.every((event) => event.reasoning === 5)).toBe(true);
   });
 });

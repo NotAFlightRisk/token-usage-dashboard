@@ -1,6 +1,6 @@
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 
 const home = homedir();
 const env = (name: string, fallback: string) => (process.env[name] || '').trim() || fallback;
@@ -15,5 +15,8 @@ export const config = {
   dbPath: env('AIUSAGE_DB', join(dataDir, 'usage.db')),
   claudeDir: env('AIUSAGE_CLAUDE_DIR', join(home, '.claude')),
   codexDir: env('AIUSAGE_CODEX_DIR', join(home, '.codex')),
-  openCodeDir: env('AIUSAGE_OPENCODE_DIR', join(dataHome, 'opencode'))
+  openCodeDb: resolve(
+    env('AIUSAGE_OPENCODE_DIR', join(dataHome, 'opencode')),
+    env('OPENCODE_DB', 'opencode.db')
+  )
 };

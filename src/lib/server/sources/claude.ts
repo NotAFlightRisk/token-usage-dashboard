@@ -1,6 +1,6 @@
 import { join } from 'node:path';
 import { config } from '../config';
-import { jsonLines, num, type Event, type Parsed, type Source } from './types';
+import { jsonLines, num, type Event, type FileSource, type Parsed } from './types';
 
 type Usage = Record<string, number | Record<string, number>>;
 
@@ -9,7 +9,7 @@ type Usage = Record<string, number | Record<string, number>>;
  * highest value it has seen per field. Session comes off the line, never the filename, or a
  * subagent's tokens land under the wrong session.
  */
-export const claudeCode: Source = {
+export const claudeCode: FileSource = {
   id: 'claude-code',
   label: 'Claude Code',
   root: join(config.claudeDir, 'projects'),

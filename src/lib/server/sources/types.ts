@@ -25,13 +25,13 @@ export type Window = {
 
 export type Parsed = { events: Event[]; windows?: Window[]; names?: Record<string, string> };
 
-export type Source = {
-  id: string;
-  label: string;
-  root: string;
-  ext: string;
-  parse(path: string, text: string): Parsed;
-};
+type Named = { id: string; label: string; root: string };
+
+export type FileSource = Named & { ext: string; parse(path: string, text: string): Parsed };
+
+export type DbSource = Named & { load(path: string): Parsed };
+
+export type Source = FileSource | DbSource;
 
 /** Lines that can't be parsed are skipped: a half-written tail is normal, not a fault. */
 export function* jsonLines(text: string, needle?: string): Generator<Record<string, unknown>> {

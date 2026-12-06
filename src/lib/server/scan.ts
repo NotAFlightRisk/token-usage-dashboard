@@ -19,6 +19,7 @@ let last: SourceStat[] = [];
 let finishedAt = 0;
 
 async function listFiles(source: Source): Promise<string[]> {
+  if ('load' in source) return stat(source.root).then(() => [source.root]);
   const entries = await readdir(source.root, { recursive: true, withFileTypes: true });
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(source.ext))
@@ -89,7 +90,7 @@ async function scanSource(source: Source): Promise<SourceStat> {
     let size = 0;
     let mtime = 0;
     try {
-      const info = await statOf(path);
+      const info = await stampOf(source, path);
       size = info.size;
       mtime = info.mtime;
     } catch {
@@ -103,7 +104,8 @@ async function scanSource(source: Source): Promise<SourceStat> {
     }
 
     try {
-      const parsed = source.parse(path, await readFile(path, 'utf8'));
+      const parsed =
+        'load' in source ? source.load(path) : source.parse(path, await readFile(path, 'utf8'));
       handle.exec('begin');
       for (const event of parsed.events) {
         const at = new Date(event.ts);
@@ -187,6 +189,14 @@ export const localDay = (at: Date) =>
 async function statOf(path: string) {
   const info = await stat(path);
   return { size: info.size, mtime: Math.round(info.mtimeMs) };
+}
+
+/** A database's newest rows sit in its -wal until a checkpoint */
+async function stampOf(source: Source, path: string) {
+  const main = await statOf(path);
+  if (!('load' in source)) return main;
+  const wal = await statOf(`${path}-wal`).catch(() => ({ size: 0, mtime: 0 }));
+  return { size: main.size + wal.size, mtime: Math.max(main.mtime, wal.mtime) };
 }
 
 async function run(): Promise<SourceStat[]> {

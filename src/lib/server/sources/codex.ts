@@ -1,6 +1,6 @@
 import { basename, join } from 'node:path';
 import { config } from '../config';
-import { jsonLines, num, type Event, type Parsed, type Source, type Window } from './types';
+import { jsonLines, num, type Event, type FileSource, type Parsed, type Window } from './types';
 
 type Usage = Record<string, number>;
 type Limit = { used_percent?: number; window_minutes?: number; resets_at?: number };
@@ -29,7 +29,7 @@ function window(id: string, limit: Limit | undefined, plan: string, seenAt: numb
  * `token_count` Codex writes again at the end of a rollout; the rollout keeps a resumed session
  * that restarts its counter from colliding with the original.
  */
-export const codex: Source = {
+export const codex: FileSource = {
   id: 'codex',
   label: 'Codex',
   root: join(config.codexDir, 'sessions'),

@@ -56,8 +56,8 @@
     flex-direction: column;
     gap: 6px;
 
-    &.stale {
-      opacity: 0.65;
+    &.stale .name {
+      color: var(--text-faint);
     }
   }
 

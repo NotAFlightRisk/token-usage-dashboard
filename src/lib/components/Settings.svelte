@@ -355,8 +355,8 @@
     flex: none;
     padding: 2px 8px;
     font-size: 0.6875rem;
-    color: var(--text-faint);
-    background: var(--surface-3);
+    color: var(--text-muted);
+    background: var(--surface);
     border-radius: 999px;
 
     &.on {

@@ -101,6 +101,11 @@
       background: var(--accent-soft);
       box-shadow: inset 0 0 0 1px var(--accent);
     }
+
+    &:hover em,
+    &.on em {
+      color: var(--text-muted);
+    }
   }
 
   .fill {

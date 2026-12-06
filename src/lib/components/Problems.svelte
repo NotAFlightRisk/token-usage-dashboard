@@ -160,7 +160,7 @@
 
     time {
       font-size: 0.6875rem;
-      color: var(--text-faint);
+      color: var(--text-muted);
     }
   }
 

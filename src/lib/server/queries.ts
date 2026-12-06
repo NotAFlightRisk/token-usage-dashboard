@@ -1,4 +1,5 @@
 import { db, readMeta } from './db';
+import { previousRange } from '../range';
 import { costOf, totalOf, type Rate, type Tokens } from '../pricing';
 import type { DayPoint, Filters, SessionRow, Slice, Usage, WindowRow } from '../types';
 import { scanState } from './scan';
@@ -283,8 +284,7 @@ export function usage(filters: Filters): Usage {
 
 function rollup(filters: Filters): Usage {
   const overrides = priceOverrides();
-  const span = filters.to - filters.from;
-  const previous = { ...filters, from: filters.from - span, to: filters.from };
+  const previous = { ...filters, ...previousRange(filters) };
 
   const byModel = grouped('model', filters, overrides);
   const oldest = (db().prepare('select min(ts) ts from events').get() as Row)?.ts;

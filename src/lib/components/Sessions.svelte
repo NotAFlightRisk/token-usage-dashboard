@@ -156,7 +156,7 @@
                 <td>
                   <span class="tool">
                     <Mark id={row.tool} label={tool.label} colour={tool.colour} size={14} />
-                    <span class="id mono" use:tooltip={row.id}>{row.id.slice(0, 8)}</span>
+                    <span class="id mono" use:tooltip={row.id}>{row.id.slice(-8)}</span>
                   </span>
                 </td>
               {:else if column.id === 'project'}

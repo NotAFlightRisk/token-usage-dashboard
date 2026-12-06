@@ -57,11 +57,13 @@
 
   let showing = untrack(() => query);
 
-  async function pull(next: string) {
+  async function pull(next: string, request = () => fetch(`/api/usage?${next}`)) {
     busy = true;
     try {
-      const response = await fetch(`/api/usage?${next}`);
-      if (response.ok) usage = await response.json();
+      const response = await request();
+      if (!response.ok) return;
+      const fresh = await response.json();
+      if (next === showing) usage = fresh;
     } finally {
       busy = false;
     }
@@ -96,15 +98,7 @@
     if (response.ok) saved = await response.json();
   }
 
-  async function rescan() {
-    busy = true;
-    try {
-      const response = await post(`/api/refresh?${showing}`);
-      if (response.ok) usage = await response.json();
-    } finally {
-      busy = false;
-    }
-  }
+  const rescan = () => pull(showing, () => post(`/api/refresh?${showing}`));
 
   const toggle = (list: string[], value: string) =>
     list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
@@ -499,7 +493,11 @@
       {saved.claudeWindows ? 'Only the plan windows check leaves it.' : 'Nothing is sent anywhere.'}
     </span>
     <span>
-      {#if usage.oldest}Records from {new Date(usage.oldest).toLocaleDateString('en-GB')} ·{/if}
+      {#if usage.oldest}Records from {new Date(usage.oldest).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric'
+        })} ·{/if}
       Scanned {relative(usage.scannedAt)}
     </span>
   </footer>

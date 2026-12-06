@@ -88,10 +88,10 @@ describe('usage', () => {
     ]);
   });
 
-  it('compares against the window of the same length just before it', () => {
-    const result = usage(filters({ from: now - 3 * DAY, to: now + DAY }));
-    expect(result.totals.total).toBe(7_000_000);
-    expect(result.previous.total).toBe(8_000_000);
+  it('compares against the same window one range earlier', () => {
+    const result = usage(filters({ range: 'today', from: now - 1.2 * DAY, to: now - 0.5 * DAY }));
+    expect(result.totals.total).toBe(1_000_000);
+    expect(result.previous.total).toBe(2_000_000);
   });
 
   it('draws the calendar from everything, whatever range is picked', () => {

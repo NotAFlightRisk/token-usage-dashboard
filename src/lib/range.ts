@@ -22,3 +22,16 @@ export function resolveRange(id: string, now = Date.now()) {
   start.setDate(start.getDate() - (range.days - 1));
   return { from: start.getTime(), to: now, range: range.id };
 }
+
+/** The same window one range earlier, so today until now meets yesterday until now */
+export function previousRange({ from, to, range }: { from: number; to: number; range: string }) {
+  const days = RANGES.find((entry) => entry.id === range)?.days;
+  if (!days) return { from: 0, to: 0 };
+
+  const back = (at: number) => {
+    const date = new Date(at);
+    date.setDate(date.getDate() - days);
+    return date.getTime();
+  };
+  return { from: back(from), to: back(to) };
+}

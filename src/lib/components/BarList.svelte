@@ -126,10 +126,14 @@
     }
 
     em {
+      flex: 1;
+      min-width: 0;
       font-style: normal;
       font-size: 0.75rem;
       color: var(--text-faint);
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
   }
 

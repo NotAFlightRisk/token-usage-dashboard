@@ -20,6 +20,10 @@
   const change = $derived(delta(totals.total, previous.total));
   const costChange = $derived(unpriced.length ? null : delta(totals.cost ?? 0, previous.cost ?? 0));
 
+  const before = $derived(
+    rangeLabel === 'Today' ? 'yesterday' : `the ${rangeLabel.toLowerCase()} before`
+  );
+
   const perDay = $derived(activeDays ? totals.total / activeDays : 0);
 
   const COST_HINT =
@@ -31,7 +35,7 @@
     <span class="cap">Tokens, {rangeLabel.toLowerCase()}</span>
     <strong class="num" use:tooltip={full(totals.total)}>{compact(totals.total)}</strong>
     {#if change}
-      <span class="delta" use:tooltip={`on the ${rangeLabel.toLowerCase()} before`}>
+      <span class="delta" use:tooltip={`on ${before}, up to this time`}>
         {change.text}
       </span>
     {/if}

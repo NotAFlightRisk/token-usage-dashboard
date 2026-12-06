@@ -1,4 +1,5 @@
 import { DatabaseSync } from 'node:sqlite';
+import { pathToFileURL } from 'node:url';
 import { config } from '../config';
 import { num, type DbSource, type Event, type Parsed } from './types';
 
@@ -75,6 +76,29 @@ function toEvents(row: Row): Event[] {
   ];
 }
 
+function read(path: string): Parsed {
+  const handle = new DatabaseSync(path, { readOnly: true });
+  try {
+    const tables = new Set(
+      handle
+        .prepare("select name from sqlite_master where type = 'table'")
+        .all()
+        .map((row) => row.name)
+    );
+    const sessions = sessionsIn(tables);
+    const queries = [
+      tables.has('message') && V1(sessions),
+      tables.has('session_message') && V2(sessions)
+    ].filter(Boolean);
+    if (!queries.length) return { events: [] };
+
+    const rows = handle.prepare(queries.join(' union all ')).all() as Row[];
+    return { events: rows.flatMap(toEvents) };
+  } finally {
+    handle.close();
+  }
+}
+
 /**
  * 1.x keeps messages in `message`, 2.x in `session_message`, and 2.x copies the old ones across
  * under the same ids, so reading both counts nothing twice.
@@ -84,26 +108,12 @@ export const opencode: DbSource = {
   label: 'OpenCode',
   root: config.openCodeDb,
 
-  load(path): Parsed {
-    const handle = new DatabaseSync(path, { readOnly: true });
+  load(path) {
     try {
-      const tables = new Set(
-        handle
-          .prepare("select name from sqlite_master where type = 'table'")
-          .all()
-          .map((row) => row.name)
-      );
-      const sessions = sessionsIn(tables);
-      const queries = [
-        tables.has('message') && V1(sessions),
-        tables.has('session_message') && V2(sessions)
-      ].filter(Boolean);
-      if (!queries.length) return { events: [] };
-
-      const rows = handle.prepare(queries.join(' union all ')).all() as Row[];
-      return { events: rows.flatMap(toEvents) };
-    } finally {
-      handle.close();
+      return read(path);
+    } catch {
+      // a read-only mount can't make the -shm, but a closed database is all in the main file
+      return read(`${pathToFileURL(path).href}?immutable=1`);
     }
   }
 };

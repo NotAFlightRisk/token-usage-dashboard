@@ -6,7 +6,7 @@ services:
     volumes:
       - ${HOME}/.claude:/home/node/.claude:ro
       - ${HOME}/.codex:/home/node/.codex:ro
-      - ${HOME}/.local/share/opencode:/home/node/.local/share/opencode
+      - ${HOME}/.local/share/opencode:/home/node/.local/share/opencode:ro
       - token-usage:/data
     restart: unless-stopped
 

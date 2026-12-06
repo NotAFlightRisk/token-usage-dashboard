@@ -1,6 +1,6 @@
-import { mkdtempSync } from 'node:fs';
+import { chmodSync, mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 import { claudeCode } from '../src/lib/server/sources/claude';
@@ -211,6 +211,7 @@ describe('the OpenCode reader', () => {
     const path = join(mkdtempSync(join(tmpdir(), 'opencode-')), 'opencode.db');
     const db = new DatabaseSync(path);
     db.exec(`
+      pragma journal_mode = wal;
       create table session (id text, directory text, version text);
       create table message (id text, session_id text, data text);
       create table session_v2 (id text, directory text, version text);
@@ -272,5 +273,15 @@ describe('the OpenCode reader', () => {
     expect(output('opencode:msg_d')).toBe(25);
     expect(output('opencode:msg_g')).toBe(25);
     expect(events.every((event) => event.reasoning === 5)).toBe(true);
+  });
+
+  it('still reads a closed database from a read-only folder, as a :ro mount gives it', () => {
+    const path = build();
+    chmodSync(dirname(path), 0o555);
+    try {
+      expect(opencode.load(path).events).toHaveLength(5);
+    } finally {
+      chmodSync(dirname(path), 0o755);
+    }
   });
 });

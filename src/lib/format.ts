@@ -6,10 +6,10 @@ const UNITS = [
 ];
 
 export function compact(value: number): string {
-  const size = UNITS.find((unit) => Math.abs(value) >= unit.at);
+  const size = UNITS.find((unit) => Math.abs(value) >= unit.at * 0.9995);
   if (!size) return String(Math.round(value));
   const scaled = value / size.at;
-  return `${scaled.toFixed(scaled < 10 ? 1 : 0)}${size.suffix}`;
+  return `${scaled.toFixed(Math.abs(scaled) < 9.95 ? 1 : 0)}${size.suffix}`;
 }
 
 export const full = (value: number) => Math.round(value).toLocaleString('en-GB');

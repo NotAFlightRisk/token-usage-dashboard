@@ -1,5 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import { modelName } from '../src/lib/format';
+import { compact, modelName, moneyCompact } from '../src/lib/format';
+
+describe('compact numbers', () => {
+  it.each([
+    [0, '0'],
+    [999, '999'],
+    [999.5, '1.0k'],
+    [1000, '1.0k'],
+    [9949, '9.9k'],
+    [9950, '10k'],
+    [9999, '10k'],
+    [999499, '999k'],
+    [999500, '1.0M'],
+    [1000000, '1.0M'],
+    [999600000, '1.0B'],
+    [999500000000, '1.0T'],
+    [-999500, '-1.0M'],
+    [-9999, '-10k']
+  ])('formats %s as %s', (value, expected) => {
+    expect(compact(value)).toBe(expected);
+  });
+
+  it('uses the promoted unit for compact money', () => {
+    expect(moneyCompact(999999)).toBe('$1.0M');
+  });
+});
 
 describe('model names', () => {
   it('drops the release stamp so one model is not listed twice', () => {

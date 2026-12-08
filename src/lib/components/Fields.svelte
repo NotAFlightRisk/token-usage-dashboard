@@ -13,6 +13,7 @@
 
   let open = $state(false);
   let wrapper: HTMLDivElement;
+  let trigger: HTMLButtonElement;
 
   const toggle = (id: string) => {
     hidden = hidden.includes(id) ? hidden.filter((value) => value !== id) : [...hidden, id];
@@ -22,12 +23,20 @@
   const away = (event: MouseEvent) => {
     if (open && !wrapper.contains(event.target as Node)) open = false;
   };
+
+  const keydown = (event: KeyboardEvent) => {
+    if (!open || event.key !== 'Escape') return;
+    event.preventDefault();
+    open = false;
+    trigger.focus();
+  };
 </script>
 
-<svelte:window onclick={away} />
+<svelte:window onclick={away} onkeydown={keydown} />
 
 <div class="fields" bind:this={wrapper}>
   <button
+    bind:this={trigger}
     type="button"
     class="trigger"
     aria-label="Choose columns"

@@ -43,6 +43,17 @@ describe('pricing', () => {
 });
 
 describe('provider matching', () => {
+  it.each(['o1', 'o3', 'O3', 'github-copilot/o3', 'o3-pro', 'o4-mini'])(
+    'recognises %s as an OpenAI model',
+    (model) => {
+      expect(providerFor(model)).toBe('openai');
+    }
+  );
+
+  it.each(['o3x', 'o10', 'o5', 'fo3'])('does not guess the provider for %s', (model) => {
+    expect(providerFor(model)).toBe('unknown');
+  });
+
   it('reads the vendor prefix an aggregator adds', () => {
     expect(providerFor('anthropic/claude-sonnet-5')).toBe('anthropic');
     expect(providerFor('openai/gpt-5.6-luna')).toBe('openai');

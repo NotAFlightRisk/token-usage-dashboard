@@ -18,7 +18,7 @@ export const PROVIDERS: Provider[] = [
 
 const MATCHES: [RegExp, string][] = [
   [/^claude/, 'anthropic'],
-  [/^(gpt|codex|o[1-4]-|chatgpt|text-embedding)/, 'openai'],
+  [/^(gpt|codex|o[1-4](-|$)|chatgpt|text-embedding)/, 'openai'],
   [/^(gemini|gemma|palm)/, 'google'],
   [/^(llama|code-?llama)/, 'meta'],
   [/^(mistral|mixtral|codestral|magistral|devstral)/, 'mistral'],

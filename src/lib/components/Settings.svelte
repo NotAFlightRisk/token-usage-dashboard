@@ -46,10 +46,11 @@
   const overrides = $derived(Object.entries(saved.prices));
 
   function addPrice() {
+    if (!priceModel.trim() || !priceIn.trim() || !priceOut.trim()) return;
     const input = Number(priceIn);
     const output = Number(priceOut);
     const priced = [input, output].every((value) => Number.isFinite(value) && value >= 0);
-    if (!priceModel.trim() || !priced) return;
+    if (!priced) return;
     onsave({
       prices: {
         ...saved.prices,

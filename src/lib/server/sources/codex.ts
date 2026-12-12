@@ -31,13 +31,11 @@ export const codex: FileSource = {
   root: join(config.codexDir, 'sessions'),
   ext: '.jsonl',
 
-  parse(path, text): Parsed {
+  parse(path, text, state = {}): Parsed {
     const events: Event[] = [];
     let windows: Window[] = [];
     const rollout = basename(path, '.jsonl');
-    let session = '';
-    let project = '';
-    let model = 'unknown';
+    let { session = '', project = '', model = 'unknown' } = state;
 
     for (const line of jsonLines(text)) {
       const payload = (line.payload ?? {}) as Record<string, unknown>;
@@ -84,6 +82,6 @@ export const codex: FileSource = {
       ].filter((entry): entry is Window => entry !== null);
     }
 
-    return { events, windows };
+    return { events, windows, state: { session, project, model } };
   }
 };

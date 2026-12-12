@@ -35,7 +35,8 @@ create table if not exists files (
   size integer not null,
   mtime integer not null,
   events integer not null default 0,
-  scanned_at integer not null
+  scanned_at integer not null,
+  state text
 );
 create table if not exists names (
   tool text not null,
@@ -82,12 +83,19 @@ const ADDED: Record<string, string> = {
   cache_write_long: 'integer not null default 0'
 };
 
-/** Older databases grow columns in place, then every file is read again to fill them in */
+const columnsOf = (handle: DatabaseSync, table: string) =>
+  handle
+    .prepare(`pragma table_info(${table})`)
+    .all()
+    .map((column) => column.name);
+
+/** Older databases grow columns in place, then every file is read again to fill in events */
 function addColumns(handle: DatabaseSync): void {
-  const columns = handle.prepare('pragma table_info(events)').all() as { name: string }[];
-  const missing = Object.keys(ADDED).filter(
-    (name) => !columns.some((column) => column.name === name)
-  );
+  if (!columnsOf(handle, 'files').includes('state')) {
+    handle.exec('alter table files add column state text');
+  }
+  const columns = columnsOf(handle, 'events');
+  const missing = Object.keys(ADDED).filter((name) => !columns.includes(name));
   if (!missing.length) return;
   const alters = missing.map((name) => `alter table events add column ${name} ${ADDED[name]};`);
   handle.exec(`begin; ${alters.join(' ')} delete from files; commit;`);

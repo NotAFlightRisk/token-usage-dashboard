@@ -1,17 +1,17 @@
 import { join } from 'node:path';
 import { config } from '../config';
-import { jsonLines, num, type Event, type FileSource, type Parsed } from './types';
+import { jsonLines, num, type Event, type FileSource, type Parsed, type State } from './types';
 
 type Usage = Record<string, number | Record<string, number>>;
 
-/** A streamed message.id is rewritten in place, and session comes off the line */
+/** A streamed message.id is logged more than once, and session comes off the line */
 export const claudeCode: FileSource = {
   id: 'claude-code',
   label: 'Claude Code',
   root: join(config.claudeDir, 'projects'),
   ext: '.jsonl',
 
-  parse(path, text): Parsed {
+  parse(path, text, state = {}): Parsed {
     const events: Event[] = [];
 
     for (const line of jsonLines(text, '"usage"')) {
@@ -40,18 +40,18 @@ export const claudeCode: FileSource = {
         subagent: line.isSidechain === true
       });
     }
-    return { events, names: names(text) };
+    return { events, ...names(text, state) };
   }
 };
 
 /** A name somebody typed beats the one Claude came up with, whichever landed last */
-function names(text: string): Record<string, string> {
-  const typed: Record<string, string> = {};
+function names(text: string, state: State) {
+  const typed = { ...state };
   const guessed: Record<string, string> = {};
   for (const line of jsonLines(text, '-title"')) {
     const session = String(line.sessionId || '');
     if (line.type === 'custom-title' && line.customTitle) typed[session] = String(line.customTitle);
     if (line.type === 'ai-title' && line.aiTitle) guessed[session] = String(line.aiTitle);
   }
-  return { ...guessed, ...typed };
+  return { names: { ...guessed, ...typed }, state: typed };
 }

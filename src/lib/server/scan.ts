@@ -1,8 +1,9 @@
-import { readdir, readFile, stat } from 'node:fs/promises';
+import { readdir, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import { db, writeMeta } from './db';
+import { isLineEnd, readLines } from './read';
 import { SOURCES } from './sources';
-import type { Source } from './sources/types';
+import type { Parsed, Source } from './sources/types';
 import { describe, report, resolve } from './problems';
 
 export type SourceStat = {
@@ -14,6 +15,16 @@ export type SourceStat = {
   events: number;
 };
 
+type FileRow = {
+  path: string;
+  size: number;
+  mtime: number;
+  events: number;
+  state: string | null;
+};
+
+type Part = { parsed: Parsed; size: number; events: number };
+
 let running: Promise<SourceStat[]> | null = null;
 let last: SourceStat[] = [];
 let finishedAt = 0;
@@ -24,6 +35,29 @@ async function listFiles(source: Source): Promise<string[]> {
   return entries
     .filter((entry) => entry.isFile() && entry.name.endsWith(source.ext))
     .map((entry) => join(entry.parentPath, entry.name));
+}
+
+/** Transcripts only ever grow, so a file carries on from where the last scan stopped */
+async function* readParts(
+  source: Source,
+  path: string,
+  size: number,
+  cached?: FileRow
+): AsyncGenerator<Part> {
+  if ('load' in source) {
+    const parsed = source.load(path);
+    yield { parsed, size, events: parsed.events.length };
+    return;
+  }
+  const resume = cached?.state && (await isLineEnd(path, cached.size)) ? cached : null;
+  let state = JSON.parse(resume?.state ?? '{}');
+  let events = resume?.events ?? 0;
+  for await (const { text, end } of readLines(path, resume?.size)) {
+    const parsed = source.parse(path, text, state);
+    state = parsed.state;
+    events += parsed.events.length;
+    yield { parsed, size: end, events };
+  }
 }
 
 const INSERT =
@@ -69,21 +103,65 @@ async function scanSource(source: Source): Promise<SourceStat> {
   const known = new Map(
     (
       handle
-        .prepare('select path, size, mtime, events from files where tool = ?')
-        .all(source.id) as { path: string; size: number; mtime: number; events: number }[]
+        .prepare('select path, size, mtime, events, state from files where tool = ?')
+        .all(source.id) as FileRow[]
     ).map((row) => [row.path, row])
   );
   const insert = handle.prepare(INSERT);
   const insertWindow = handle.prepare(INSERT_WINDOW);
   const insertName = handle.prepare(INSERT_NAME);
   const touch = handle.prepare(
-    'insert into files (path, tool, size, mtime, events, scanned_at) values (?, ?, ?, ?, ?, ?)' +
-      ' on conflict(path) do update set size = excluded.size, mtime = excluded.mtime,' +
-      ' events = excluded.events, scanned_at = excluded.scanned_at'
+    'insert into files (path, tool, size, mtime, events, scanned_at, state)' +
+      ' values (?, ?, ?, ?, ?, ?, ?) on conflict(path) do update set size = excluded.size,' +
+      ' mtime = excluded.mtime, events = excluded.events, scanned_at = excluded.scanned_at,' +
+      ' state = excluded.state'
   );
 
   let failures = 0;
   const now = Date.now();
+
+  const save = (path: string, mtime: number, { parsed, size, events }: Part) => {
+    handle.exec('begin');
+    for (const event of parsed.events) {
+      const at = new Date(event.ts);
+      insert.run(
+        event.id,
+        source.id,
+        event.model,
+        event.session,
+        event.project,
+        event.ts,
+        localDay(at),
+        at.getDay(),
+        at.getHours(),
+        event.input,
+        event.output,
+        event.cache_read,
+        event.cache_write,
+        event.cache_write_long ?? 0,
+        event.reasoning,
+        event.subagent === undefined ? null : Number(event.subagent)
+      );
+    }
+    for (const [session, name] of Object.entries(parsed.names ?? {})) {
+      insertName.run(source.id, session, name);
+    }
+    for (const window of parsed.windows ?? []) {
+      insertWindow.run(
+        window.id,
+        source.id,
+        window.label,
+        window.used_percent,
+        window.window_minutes,
+        window.resets_at,
+        window.detail,
+        window.seen_at
+      );
+    }
+    const state = parsed.state ? JSON.stringify(parsed.state) : null;
+    touch.run(path, source.id, size, mtime, events, now, state);
+    handle.exec('commit');
+  };
 
   for (const path of paths) {
     state.files += 1;
@@ -104,48 +182,12 @@ async function scanSource(source: Source): Promise<SourceStat> {
     }
 
     try {
-      const parsed =
-        'load' in source ? source.load(path) : source.parse(path, await readFile(path, 'utf8'));
-      handle.exec('begin');
-      for (const event of parsed.events) {
-        const at = new Date(event.ts);
-        insert.run(
-          event.id,
-          source.id,
-          event.model,
-          event.session,
-          event.project,
-          event.ts,
-          localDay(at),
-          at.getDay(),
-          at.getHours(),
-          event.input,
-          event.output,
-          event.cache_read,
-          event.cache_write,
-          event.cache_write_long ?? 0,
-          event.reasoning,
-          event.subagent === undefined ? null : Number(event.subagent)
-        );
+      let events = 0;
+      for await (const part of readParts(source, path, size, cached)) {
+        save(path, mtime, part);
+        events = part.events;
       }
-      for (const [session, name] of Object.entries(parsed.names ?? {})) {
-        insertName.run(source.id, session, name);
-      }
-      for (const window of parsed.windows ?? []) {
-        insertWindow.run(
-          window.id,
-          source.id,
-          window.label,
-          window.used_percent,
-          window.window_minutes,
-          window.resets_at,
-          window.detail,
-          window.seen_at
-        );
-      }
-      touch.run(path, source.id, size, mtime, parsed.events.length, now);
-      handle.exec('commit');
-      state.events += parsed.events.length;
+      state.events += events;
     } catch (error) {
       try {
         handle.exec('rollback');

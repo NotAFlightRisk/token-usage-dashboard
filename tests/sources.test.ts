@@ -50,6 +50,14 @@ describe('the Claude Code reader', () => {
     expect(claudeCode.parse('/x.jsonl', text).names).toEqual({ 'session-a': 'maintain' });
   });
 
+  it('remembers a typed name when only a guessed one was added since', () => {
+    const typed = JSON.stringify({ type: 'custom-title', customTitle: 'maintain', sessionId: 'a' });
+    const guessed = JSON.stringify({ type: 'ai-title', aiTitle: 'Fixing things', sessionId: 'a' });
+    const { state } = claudeCode.parse('/x.jsonl', typed);
+
+    expect(claudeCode.parse('/x.jsonl', guessed, state).names).toEqual({ a: 'maintain' });
+  });
+
   it('flags subagent lines so their share can be told apart', () => {
     const text = [
       claudeLine('msg_4', { output_tokens: 5 }),

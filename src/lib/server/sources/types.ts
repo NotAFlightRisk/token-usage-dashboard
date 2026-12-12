@@ -23,11 +23,22 @@ export type Window = {
   seen_at: number;
 };
 
-export type Parsed = { events: Event[]; windows?: Window[]; names?: Record<string, string> };
+/** What a reader has to remember to carry on from the middle of a file */
+export type State = Record<string, string>;
+
+export type Parsed = {
+  events: Event[];
+  windows?: Window[];
+  names?: Record<string, string>;
+  state?: State;
+};
 
 type Named = { id: string; label: string; root: string };
 
-export type FileSource = Named & { ext: string; parse(path: string, text: string): Parsed };
+export type FileSource = Named & {
+  ext: string;
+  parse(path: string, text: string, state?: State): Parsed;
+};
 
 export type DbSource = Named & { load(path: string): Parsed };
 

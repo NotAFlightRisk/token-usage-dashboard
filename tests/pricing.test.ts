@@ -9,6 +9,14 @@ describe('pricing', () => {
     expect(rateFor('claude-haiku-4-5-20251001')).toEqual(rateFor('claude-haiku-4-5'));
   });
 
+  it.each([
+    ['claude-fable-5-2', 8, 0.2, 40],
+    ['claude-sonnet-5-5', 2, 0.1, 10],
+    ['gpt-5.6-sol', 5, 0.5, 30]
+  ])('charges the list price for %s', (model, input, cacheRead, output) => {
+    expect(rateFor(model)).toMatchObject({ input, cacheRead, output });
+  });
+
   it('picks the longest family, not the first that matches', () => {
     expect(rateFor('gpt-5.6-sol-pro:latest')?.input).toBe(rateFor('gpt-5.6-sol-pro')?.input);
     expect(rateFor('claude-opus-4-1')?.input).toBe(15);
@@ -16,6 +24,28 @@ describe('pricing', () => {
 
   it('will not treat a near-miss as a match', () => {
     expect(rateFor('claude-opus-5000')).toBeNull();
+  });
+
+  it('prices size variants and newer versions from their own rows', () => {
+    expect(rateFor('gpt-4o-mini')).toMatchObject({ input: 0.15, output: 0.6 });
+    expect(rateFor('gpt-5.5')).toMatchObject({ input: 5, output: 30 });
+    expect(rateFor('gpt-5.2')).toMatchObject({ input: 1.75, output: 14 });
+  });
+
+  it('leaves variants without their own row unpriced', () => {
+    for (const model of [
+      'gpt-4.1-mini',
+      'gpt-4.1-nano',
+      'gemini-2.5-flash-lite',
+      'claude-opus-5-9'
+    ]) {
+      expect(rateFor(model), model).toBeNull();
+    }
+  });
+
+  it('still prices date snapshots and tags like the model they name', () => {
+    expect(rateFor('claude-sonnet-4-5-2025-09-29')).toEqual(rateFor('claude-sonnet-4-5'));
+    expect(rateFor('gpt-4o@2024-08-06')).toEqual(rateFor('gpt-4o'));
   });
 
   it('returns null for an unknown model rather than calling it free', () => {

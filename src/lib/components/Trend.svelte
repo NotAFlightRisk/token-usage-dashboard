@@ -39,7 +39,9 @@
 
   const tickLabel = (value: number) => (metric === 'cost' ? moneyCompact(value) : compact(value));
 
-  const ticks = $derived([1, 0.5, 0].map((at) => ({ at, label: tickLabel(peak * at) })));
+  const ticks = $derived(
+    (peak <= 1 ? [1, 0] : [1, 0.5, 0]).map((at) => ({ at, label: tickLabel(peak * at) }))
+  );
 </script>
 
 <div class="trend">

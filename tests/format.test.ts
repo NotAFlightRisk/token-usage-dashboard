@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compact, modelName, moneyCompact } from '../src/lib/format';
+import { compact, modelName, moneyCompact, projectName } from '../src/lib/format';
 
 describe('compact numbers', () => {
   it.each([
@@ -38,5 +38,23 @@ describe('model names', () => {
   it('leaves a name that only looks like it ends in a date', () => {
     expect(modelName('gpt-5')).toBe('gpt-5');
     expect(modelName('claude-opus-5')).toBe('claude-opus-5');
+  });
+});
+
+describe('project names', () => {
+  it('shows the last folder of a POSIX path', () => {
+    expect(projectName('/home/me/repo')).toBe('repo');
+    expect(projectName('/home/me/repo/')).toBe('repo');
+  });
+
+  it('shows the last folder of a Windows path', () => {
+    expect(projectName('C:\\Users\\me\\repo')).toBe('repo');
+    expect(projectName('C:\\Users\\me\\repo\\')).toBe('repo');
+    expect(projectName('C:/Users/me/repo')).toBe('repo');
+  });
+
+  it('keeps a bare root and falls back for an empty path', () => {
+    expect(projectName('/')).toBe('/');
+    expect(projectName('')).toBe('unknown');
   });
 });

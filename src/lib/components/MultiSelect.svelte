@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { countOptionLabels, filterOptions } from '#lib/filter-options.js';
+
   let {
     label,
     options,
@@ -16,9 +18,8 @@
   let wrapper: HTMLDivElement;
   let trigger: HTMLButtonElement;
 
-  const shown = $derived(
-    options.filter((option) => format(option).toLowerCase().includes(query.toLowerCase()))
-  );
+  const labelCounts = $derived(countOptionLabels(options, format));
+  const shown = $derived(filterOptions(options, query, format));
 
   const toggle = (option: string) => {
     selected = selected.includes(option)
@@ -66,13 +67,15 @@
       />
       <div class="list">
         {#each shown as option (option)}
-          <label>
+          {@const shortName = format(option)}
+          {@const ambiguous = (labelCounts.get(shortName) ?? 0) > 1}
+          <label title={option}>
             <input
               type="checkbox"
               checked={selected.includes(option)}
               onchange={() => toggle(option)}
             />
-            <span>{format(option)}</span>
+            <span class:full-value={ambiguous}>{ambiguous ? option : shortName}</span>
           </label>
         {:else}
           <p class="none">Nothing matches</p>
@@ -172,6 +175,11 @@
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
+
+      &.full-value {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
     }
   }
 

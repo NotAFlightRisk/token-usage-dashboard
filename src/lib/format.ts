@@ -14,6 +14,9 @@ export function compact(value: number): string {
 
 export const full = (value: number) => Math.round(value).toLocaleString('en-GB');
 
+export const plural = (count: number, singular: string) =>
+  count === 1 ? singular : singular + 's';
+
 export function money(value: number | null): string {
   if (value === null) return '--';
   if (value === 0) return '$0';
@@ -77,7 +80,12 @@ export function duration(ms: number): string {
 
 /** Directories are shown by their last segment, with the full path in the tooltip. */
 export const projectName = (path: string) =>
-  path ? path.replace(/\/+$/, '').split('/').pop() || path : 'unknown';
+  path
+    ? path
+        .replace(/[\\/]+$/, '')
+        .split(/[\\/]/)
+        .pop() || path
+    : 'unknown';
 
 /** Drops the vendor prefix and the release stamp vendors tack on the end. */
 export const modelName = (model: string) =>

@@ -5,8 +5,12 @@ import type { Filters } from '../types';
 export function filtersFrom(url: URL): Filters {
   const id = url.searchParams.get('range') || settings().range;
   const { from, to, range } = resolveRange(id);
-  const list = (name: string) =>
-    (url.searchParams.get(name) || '').split(',').filter(Boolean).slice(0, 200);
+  // an empty project is the "unknown" one, so it's kept
+  const list = (name: string, keepEmpty = false) =>
+    url.searchParams
+      .getAll(name)
+      .filter((value) => keepEmpty || value)
+      .slice(0, 200);
 
   return {
     from,
@@ -14,6 +18,6 @@ export function filtersFrom(url: URL): Filters {
     range,
     tools: list('tools'),
     models: list('models'),
-    projects: list('projects')
+    projects: list('projects', true)
   };
 }

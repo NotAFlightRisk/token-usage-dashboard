@@ -1,7 +1,7 @@
 <script lang="ts">
   import { RANGES } from '#lib/range.js';
   import { SCAN_INTERVALS } from '#lib/intervals.js';
-  import { relative } from '#lib/format.js';
+  import { plural, relative } from '#lib/format.js';
   import { RATES, type Rate } from '#lib/pricing.js';
   import { THEMES, type Theme } from '#lib/themes.js';
   import type { Usage } from '#lib/types.js';
@@ -144,7 +144,7 @@
               <code>{source.root}</code>
             </div>
             <span class="badge" class:on={source.present}>
-              {source.present ? `${source.files} files` : 'not found'}
+              {source.present ? `${source.files} ${plural(source.files, 'file')}` : 'not found'}
             </span>
           </li>
         {/each}

@@ -21,16 +21,15 @@ describe('pricing', () => {
   it('prices size variants and newer versions from their own rows', () => {
     expect(rateFor('gpt-4o-mini')).toMatchObject({ input: 0.15, output: 0.6 });
     expect(rateFor('gpt-5.5')).toMatchObject({ input: 5, output: 30 });
+    expect(rateFor('gpt-5.2')).toMatchObject({ input: 1.75, output: 14 });
   });
 
   it('leaves variants without their own row unpriced', () => {
     for (const model of [
       'gpt-4.1-mini',
       'gpt-4.1-nano',
-      'gpt-5.4',
-      'gpt-5.2',
       'gemini-2.5-flash-lite',
-      'claude-sonnet-5-5'
+      'claude-opus-5-9'
     ]) {
       expect(rateFor(model), model).toBeNull();
     }

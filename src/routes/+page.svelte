@@ -20,7 +20,7 @@
   import Mark from '#lib/logos/Mark.svelte';
   import { tooltip } from '#lib/tooltip.js';
   import { RANGES, rangeLabel } from '#lib/range.js';
-  import { compact, full, modelName, money, projectName, relative } from '#lib/format.js';
+  import { compact, full, modelName, money, plural, projectName, relative } from '#lib/format.js';
   import { modelColours, providerFor, providerMeta, toolMeta } from '#lib/providers.js';
   import type { Usage } from '#lib/types.js';
   import type { PageData } from './$types';
@@ -162,7 +162,7 @@
         value: projectBy === 'sessions' ? slice.sessions : measure(slice),
         display: projectBy === 'sessions' ? full(slice.sessions) : show(slice),
         colour: 'var(--accent)',
-        hint: `${slice.key || 'unknown'} - ${full(slice.total)} tokens, ${full(slice.sessions)} sessions`
+        hint: `${slice.key || 'unknown'} - ${full(slice.total)} tokens, ${full(slice.sessions)} ${plural(slice.sessions, 'session')}`
       }))
       .sort(biggestFirst)
   );
@@ -175,13 +175,13 @@
       return {
         id: source.id,
         label: tool.label,
-        detail: slice ? `${full(slice.sessions)} sessions` : 'not found',
+        detail: slice ? `${full(slice.sessions)} ${plural(slice.sessions, 'session')}` : 'not found',
         value: slice ? measure(slice) : 0,
         display: slice ? show(slice) : '--',
         colour: tool.colour,
         mark: source.id,
         hint: source.present
-          ? `${full(source.files)} files under ${source.root}`
+          ? `${full(source.files)} ${plural(source.files, 'file')} under ${source.root}`
           : `Nothing at ${source.root}`
       };
     })
@@ -393,7 +393,7 @@
       />
     </Panel>
 
-    <Panel title="Models" span={5} hint="Click one to filter the whole page by it">
+    <Panel title="Models" span={5} hint={modelView === 'list' ? 'Click one to filter the whole page by it' : undefined}>
       {#snippet actions()}
         <Segmented
           options={[
@@ -467,7 +467,7 @@
       <Clock points={usage.clock} />
     </Panel>
 
-    <Panel title="Tools" span={3} hint="Click one to filter the whole page by it">
+    <Panel title="Tools" span={3} hint={modelView === 'list' ? 'Click one to filter the whole page by it' : undefined}>
       <BarList rows={toolRows} active={tools} onpick={(id) => (tools = toggle(tools, id))} />
     </Panel>
 

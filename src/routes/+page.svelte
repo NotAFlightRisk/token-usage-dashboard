@@ -46,14 +46,18 @@
   let projectBy = $state<'measure' | 'sessions'>('measure');
   let hiddenColumns = $state<string[]>(first.settings.hiddenColumns);
 
-  const query = $derived(
-    new URLSearchParams({
-      range,
-      tools: tools.join(','),
-      models: models.join(','),
-      projects: projects.join(',')
-    }).toString()
-  );
+  // one parameter per value, since project paths (and so any value) can contain commas
+  const query = $derived.by(() => {
+    const params = new URLSearchParams({ range });
+    for (const [name, values] of [
+      ['tools', tools],
+      ['models', models],
+      ['projects', projects]
+    ] as const) {
+      for (const value of values) params.append(name, value);
+    }
+    return params.toString();
+  });
 
   let showing = untrack(() => query);
 

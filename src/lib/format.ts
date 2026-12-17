@@ -77,7 +77,12 @@ export function duration(ms: number): string {
 
 /** Directories are shown by their last segment, with the full path in the tooltip. */
 export const projectName = (path: string) =>
-  path ? path.replace(/\/+$/, '').split('/').pop() || path : 'unknown';
+  path
+    ? path
+        .replace(/[\\/]+$/, '')
+        .split(/[\\/]/)
+        .pop() || path
+    : 'unknown';
 
 /** Drops the vendor prefix and the release stamp vendors tack on the end. */
 export const modelName = (model: string) =>

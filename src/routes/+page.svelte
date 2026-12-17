@@ -175,7 +175,9 @@
       return {
         id: source.id,
         label: tool.label,
-        detail: slice ? `${full(slice.sessions)} ${plural(slice.sessions, 'session')}` : 'not found',
+        detail: slice
+          ? `${full(slice.sessions)} ${plural(slice.sessions, 'session')}`
+          : 'not found',
         value: slice ? measure(slice) : 0,
         display: slice ? show(slice) : '--',
         colour: tool.colour,
@@ -393,7 +395,11 @@
       />
     </Panel>
 
-    <Panel title="Models" span={5} hint={modelView === 'list' ? 'Click one to filter the whole page by it' : undefined}>
+    <Panel
+      title="Models"
+      span={5}
+      hint={modelView === 'list' ? 'Click one to filter the whole page by it' : undefined}
+    >
       {#snippet actions()}
         <Segmented
           options={[

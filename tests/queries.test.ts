@@ -74,7 +74,7 @@ describe('usage', () => {
 
   it('adds up what it can price and names the model it cannot', () => {
     const result = usage(filters());
-    expect(result.totals.cost).toBe(25);
+    expect(result.totals.cost).toBe(35);
     expect(result.byModel.find((slice) => slice.key === 'a-model-nobody-priced')?.cost).toBeNull();
     expect(result.unpriced).toEqual(['a-model-nobody-priced']);
   });

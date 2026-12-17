@@ -9,6 +9,14 @@ describe('pricing', () => {
     expect(rateFor('claude-haiku-4-5-20251001')).toEqual(rateFor('claude-haiku-4-5'));
   });
 
+  it.each([
+    ['claude-fable-5-2', 8, 0.2, 40],
+    ['claude-sonnet-5-5', 2, 0.1, 10],
+    ['gpt-5.6-sol', 5, 0.5, 30]
+  ])('charges the list price for %s', (model, input, cacheRead, output) => {
+    expect(rateFor(model)).toMatchObject({ input, cacheRead, output });
+  });
+
   it('picks the longest family, not the first that matches', () => {
     expect(rateFor('gpt-5.6-sol-pro:latest')?.input).toBe(rateFor('gpt-5.6-sol-pro')?.input);
     expect(rateFor('claude-opus-4-1')?.input).toBe(15);

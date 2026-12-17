@@ -29,6 +29,8 @@ const openai = (input: number, output: number): Rate => ({
 });
 
 export const RATES: Record<string, Rate> = {
+  'claude-fable-5-2': anthropic(8, 40, 0.025),
+  'claude-mythos-5-2': anthropic(8, 40, 0.025),
   'claude-fable-5-1': anthropic(10, 50, 0.025),
   'claude-fable-5': anthropic(10, 50),
   'claude-opus-5-5': anthropic(4, 20, 0.05),
@@ -38,6 +40,7 @@ export const RATES: Record<string, Rate> = {
   'claude-opus-4-6': anthropic(5, 25),
   'claude-opus-4-5': anthropic(5, 25),
   'claude-opus-4-1': anthropic(15, 75),
+  'claude-sonnet-5-5': anthropic(2, 10, 0.05),
   'claude-sonnet-5': anthropic(2, 10),
   'claude-sonnet-4-6': anthropic(3, 15),
   'claude-sonnet-4-5': anthropic(3, 15),
@@ -45,8 +48,8 @@ export const RATES: Record<string, Rate> = {
   'claude-haiku-5-5': anthropic(0.1, 0.5),
   'claude-haiku-4-5': anthropic(1, 5),
   'claude-3-5-haiku': anthropic(0.8, 4),
-  'gpt-5.6-sol-pro': openai(2.5, 15),
-  'gpt-5.6-sol': openai(2.5, 15),
+  'gpt-5.6-sol-pro': openai(5, 30),
+  'gpt-5.6-sol': openai(5, 30),
   'gpt-5.6-terra': openai(2, 12),
   'gpt-5.6-luna': openai(0.2, 1.2),
   'gpt-5': openai(1.25, 10),

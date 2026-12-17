@@ -14,6 +14,8 @@ export function compact(value: number): string {
 
 export const full = (value: number) => Math.round(value).toLocaleString('en-GB');
 
+export const plural = (count: number, singular: string) => (count === 1 ? singular : singular + 's');
+
 export function money(value: number | null): string {
   if (value === null) return '--';
   if (value === 0) return '$0';

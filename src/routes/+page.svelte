@@ -467,7 +467,7 @@
       <Clock points={usage.clock} />
     </Panel>
 
-    <Panel title="Tools" span={3} hint={modelView === 'list' ? 'Click one to filter the whole page by it' : undefined}>
+    <Panel title="Tools" span={3} hint="Click one to filter the whole page by it">
       <BarList rows={toolRows} active={tools} onpick={(id) => (tools = toggle(tools, id))} />
     </Panel>
 

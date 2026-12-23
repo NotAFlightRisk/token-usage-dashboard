@@ -1,5 +1,4 @@
-/** The first snapshot can contain only part of a history. Check the cheap health
- * endpoint until the page has a completed scan, without overlapping requests. */
+/** Polls /healthz until the first scan is done, then refreshes the page */
 export function watchFirstScan(refresh: () => Promise<void>) {
   let stopped = false;
   let timer = setTimeout(check, 2000);

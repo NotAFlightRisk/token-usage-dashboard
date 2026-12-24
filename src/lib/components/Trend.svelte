@@ -146,6 +146,7 @@
     display: flex;
     flex-direction: column-reverse;
     width: 100%;
+    min-width: 2px;
     min-height: 2px;
     overflow: hidden;
     border-radius: 3px;

@@ -108,6 +108,42 @@ describe('rescanning a transcript that grew', () => {
     expect(rows('output')).toEqual([[10], [20]]);
   });
 
+  it('rebuilds available Codex files once and keeps history from missing files', async () => {
+    const path = join(root, 'sessions', 'fork.jsonl');
+    const header = codexLine('session_meta', {
+      id: 'child',
+      forked_from_id: 'parent',
+      cwd: '/new'
+    });
+    writeFileSync(path, header + codexCount(5) + codexCount(10).replace('10:00:00', '10:00:05'));
+
+    await load();
+    const old = (await import('../src/lib/server/db')).db();
+    old.exec(`
+      delete from meta where key = 'codex_forks';
+      insert into events (id, tool, model, session, project, ts, day, dow, hour) values
+        ('codex:fork:5', 'codex', 'm', 'parent', '/p', 1, '1970-01-01', 4, 1),
+        ('codex:fork:10', 'codex', 'm', 'parent', '/p', 2, '1970-01-01', 4, 1),
+        ('codex:fork-old:5', 'codex', 'm', 'parent', '/p', 1, '1970-01-01', 4, 1);
+    `);
+    const file = old.prepare(
+      "insert into files (path, tool, size, mtime, events, scanned_at) values (?, 'codex', 1, 1, 1, 1)"
+    );
+    file.run(path);
+    file.run(join(root, 'sessions', 'fork-old.jsonl'));
+    old.close();
+
+    const { scan, rows } = await load();
+    expect(rows('id')).toEqual([['codex:fork-old:5']]);
+    await scan();
+    expect(rows('id, session, project')).toEqual([
+      ['codex:fork-old:5', 'parent', '/p'],
+      ['codex:fork:10', 'child', '/new']
+    ]);
+    const reopened = await load();
+    expect(reopened.rows('id')).toHaveLength(2);
+  });
+
   it('counts archived Codex sessions without counting moved rollouts twice', async () => {
     const archive = join(root, 'archived_sessions');
     mkdirSync(archive);

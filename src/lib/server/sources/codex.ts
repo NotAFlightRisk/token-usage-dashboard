@@ -2,6 +2,8 @@ import { basename } from 'node:path';
 import { config } from '../config';
 import { jsonLines, num, type Event, type FileSource, type Parsed, type Window } from './types';
 
+const COPY_MS = 1000;
+
 type Usage = Record<string, number>;
 type Limit = { used_percent?: number; window_minutes?: number; resets_at?: number };
 
@@ -36,13 +38,16 @@ export const codex: FileSource = {
     const events: Event[] = [];
     let windows: Window[] = [];
     const rollout = basename(path, '.jsonl');
-    let { session = '', project = '', model = 'unknown' } = state;
+    let { session = '', project = '', model = 'unknown', forkedAt = '', lastCopy = '' } = state;
 
     for (const line of jsonLines(text)) {
       const payload = (line.payload ?? {}) as Record<string, unknown>;
       const kind = line.type === 'event_msg' ? payload.type : line.type;
 
       if (kind === 'session_meta') {
+        // Legacy forks replay the parent's session_meta as well as its counts.
+        if (forkedAt) continue;
+        if (payload.forked_from_id) forkedAt = String(line.timestamp);
         session = String(payload.session_id || payload.id || '');
         project = String(payload.cwd || '');
         continue;
@@ -61,8 +66,14 @@ export const codex: FileSource = {
       const ts = Date.parse(String(line.timestamp));
       if (Number.isNaN(ts)) continue;
 
+      const id = `codex:${rollout}:${num(running.total_tokens)}`;
+      // Copied counts are stamped in a burst just after the fork header.
+      if (forkedAt && ts - Date.parse(forkedAt) < COPY_MS) lastCopy = id;
+      // Codex can repeat the last copied count well after that burst.
+      if (id === lastCopy) continue;
+
       events.push({
-        id: `codex:${rollout}:${num(running.total_tokens)}`,
+        id,
         model,
         session: session || rollout,
         project,
@@ -83,6 +94,6 @@ export const codex: FileSource = {
       ].filter((entry): entry is Window => entry !== null);
     }
 
-    return { events, windows, state: { session, project, model } };
+    return { events, windows, state: { session, project, model, forkedAt, lastCopy } };
   }
 };

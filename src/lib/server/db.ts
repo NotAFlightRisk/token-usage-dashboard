@@ -1,6 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
-import { mkdirSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdirSync } from 'node:fs';
+import { basename, dirname } from 'node:path';
 import { config } from './config';
 
 /** Bump to throw away scanned rows and read every source file again. */
@@ -73,6 +73,7 @@ export function db(): DatabaseSync {
     writeMeta('schema', String(SCHEMA));
   }
   handle.exec(TABLES);
+  clearCodexForks(handle);
   addColumns(handle);
   rebucket(handle);
   return handle;
@@ -114,6 +115,30 @@ function rebucket(handle: DatabaseSync): void {
   if (readMeta('timezone') === zone) return;
   handle.exec(REBUCKET);
   writeMeta('timezone', zone);
+}
+
+/** Forks used to count twice, so any Codex file that's still around gets read again, once */
+function clearCodexForks(handle: DatabaseSync): void {
+  if (readMeta('codex_forks')) return;
+  const files = handle.prepare("select path from files where tool = 'codex'").all() as {
+    path: string;
+  }[];
+  const removeEvents = handle.prepare('delete from events where id >= ? and id < ?');
+  const removeFile = handle.prepare('delete from files where path = ?');
+  handle.exec('begin');
+  try {
+    for (const { path } of files.filter((file) => existsSync(file.path))) {
+      const prefix = `codex:${basename(path, '.jsonl')}:`;
+      // ':' sorts straight after '9', so this is every id that ends in a number
+      removeEvents.run(`${prefix}0`, `${prefix}:`);
+      removeFile.run(path);
+    }
+    writeMeta('codex_forks', '1');
+    handle.exec('commit');
+  } catch (error) {
+    handle.exec('rollback');
+    throw error;
+  }
 }
 
 export function readMeta(key: string): string | null {

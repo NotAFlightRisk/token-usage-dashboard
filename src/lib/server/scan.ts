@@ -24,7 +24,7 @@ type FileRow = {
   state: string | null;
 };
 
-type Part = { parsed: Parsed; size: number; events: number };
+type Part = { parsed: Parsed; size: number; events: number; tailEvents?: number };
 
 let running: Promise<SourceStat[]> | null = null;
 let last: SourceStat[] = [];
@@ -67,6 +67,12 @@ async function* readParts(
   let events = resume?.events ?? 0;
   for await (const { text, end } of readLines(path, resume?.size)) {
     const parsed = source.parse(path, text, state);
+    // A complete JSON value may arrive before its newline. Show it now,
+    // but save only the state and count up to the last line boundary.
+    if (text && !text.endsWith('\n')) {
+      yield { parsed: { ...parsed, state }, size: end, events, tailEvents: parsed.events.length };
+      continue;
+    }
     state = parsed.state;
     events += parsed.events.length;
     yield { parsed, size: end, events };
@@ -210,7 +216,7 @@ async function scanSource(source: Source): Promise<SourceStat> {
       let events = 0;
       for await (const part of readParts(source, path, size, cached)) {
         save(path, mtime, part);
-        events = part.events;
+        events = part.events + (part.tailEvents ?? 0);
       }
       state.events += events;
     } catch (error) {

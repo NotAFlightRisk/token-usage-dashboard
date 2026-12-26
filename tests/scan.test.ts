@@ -193,3 +193,15 @@ it('keeps lines whole when they span several chunks', async () => {
   expect(texts.join('')).toBe(lines.join('\n'));
   expect(texts.at(-1)).toBe('tail');
 });
+
+it('counts a complete final record once when its newline arrives later', async () => {
+  const path = join(root, 'projects', 'tail.jsonl');
+  const { scan, rows } = await load();
+  const events = async () => (await scan()).find((source) => source.id === 'claude-code')?.events;
+  writeFileSync(path, claudeLine('msg_1', 10) + claudeLine('msg_2', 20).trimEnd());
+  expect(await events()).toBe(2);
+  expect(await events()).toBe(2);
+  appendFileSync(path, '\n' + claudeLine('msg_3', 30));
+  expect(await events()).toBe(3);
+  expect(rows('output')).toEqual([[10], [20], [30]]);
+});

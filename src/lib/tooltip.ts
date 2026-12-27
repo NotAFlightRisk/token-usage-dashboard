@@ -1,11 +1,11 @@
 import type { Action } from 'svelte/action';
 
 let holder: HTMLDivElement | null = null;
-let touchAnchor: Element | null = null;
+let active: { node: Element; touch: boolean } | null = null;
 
 function hide() {
   holder?.classList.remove('is-open');
-  touchAnchor = null;
+  active = null;
 }
 
 function element(): HTMLDivElement {
@@ -17,10 +17,11 @@ function element(): HTMLDivElement {
   document.addEventListener(
     'pointerdown',
     (event) => {
-      if (touchAnchor && !event.composedPath().includes(touchAnchor)) hide();
+      if (active?.touch && !event.composedPath().includes(active.node)) hide();
     },
     true
   );
+  window.addEventListener('scroll', hide, true);
   return holder;
 }
 
@@ -31,16 +32,9 @@ export const tooltip: Action<Element, string | undefined> = (node, text) => {
   const tracksFocus =
     node.namespaceURI === 'http://www.w3.org/1999/xhtml' || node.hasAttribute('tabindex');
 
-  const show = (event: Event) => {
-    if (!current) return;
-    touchAnchor =
-      !tracksFocus &&
-      event.type === 'pointerenter' &&
-      (event as PointerEvent).pointerType === 'touch'
-        ? node
-        : null;
+  const render = (value: string) => {
     const tip = element();
-    tip.textContent = current;
+    tip.textContent = value;
     tip.classList.add('is-open');
 
     const anchor = node.getBoundingClientRect();
@@ -54,32 +48,47 @@ export const tooltip: Action<Element, string | undefined> = (node, text) => {
     tip.style.top = `${above ? anchor.top - box.height - 8 : anchor.bottom + 8}px`;
   };
 
+  const show = (event: Event) => {
+    if (!current) return;
+    active = {
+      node,
+      touch:
+        !tracksFocus &&
+        event.type === 'pointerenter' &&
+        (event as PointerEvent).pointerType === 'touch'
+    };
+    render(current);
+  };
+
   // Keep a tapped SVG hint readable after the finger is lifted, without focusing the mark.
   const leave = (event: Event) => {
-    if (touchAnchor !== node || (event as PointerEvent).pointerType !== 'touch') hide();
+    if (active?.node !== node) return;
+    if (!active.touch || (event as PointerEvent).pointerType !== 'touch') hide();
   };
 
   node.addEventListener('pointerenter', show);
   node.addEventListener('pointerleave', leave);
   if (tracksFocus) {
     node.addEventListener('focusin', show);
-    node.addEventListener('focusout', hide);
+    node.addEventListener('focusout', leave);
   }
-  window.addEventListener('scroll', hide, true);
 
   return {
     update: (next) => {
+      if (current === next) return;
       current = next;
+      if (active?.node !== node) return;
+      if (current) render(current);
+      else hide();
     },
     destroy: () => {
-      hide();
+      if (active?.node === node) hide();
       node.removeEventListener('pointerenter', show);
       node.removeEventListener('pointerleave', leave);
       if (tracksFocus) {
         node.removeEventListener('focusin', show);
-        node.removeEventListener('focusout', hide);
+        node.removeEventListener('focusout', leave);
       }
-      window.removeEventListener('scroll', hide, true);
     }
   };
 };

@@ -47,22 +47,25 @@ describe('chart tooltips', () => {
   );
 });
 
-it('keeps a tapped SVG tooltip open until an outside tap or scroll', () => {
+async function setupTooltip() {
+  // Each test has its own document and shared tooltip element.
+  vi.resetModules();
+  const { tooltip } = await import('../src/lib/tooltip.js');
+  const classes = new Set<string>();
   const tip = {
-    classList: new Set<string>(),
+    classList: {
+      add: (name: string) => classes.add(name),
+      remove: (name: string) => classes.delete(name)
+    },
     textContent: '',
     style: {},
     setAttribute: vi.fn(),
     getBoundingClientRect: () => ({ width: 40, height: 20 })
   };
-  const classList = {
-    add: (name: string) => tip.classList.add(name),
-    remove: (name: string) => tip.classList.delete(name)
-  };
   vi.stubGlobal(
     'document',
     Object.assign(new EventTarget(), {
-      createElement: () => ({ ...tip, classList }),
+      createElement: () => tip,
       body: { append: vi.fn() }
     })
   );
@@ -71,18 +74,49 @@ it('keeps a tapped SVG tooltip open until an outside tap or scroll', () => {
   const anchor = Object.assign(new TooltipAnchor('http://www.w3.org/2000/svg'), {
     getBoundingClientRect: () => ({ left: 40, width: 10, top: 80, bottom: 90 })
   });
+  return { tooltip, anchor, tip, classes };
+}
+
+it('refreshes the visible hint when its value changes during a poll', async () => {
+  const { tooltip, anchor, tip, classes } = await setupTooltip();
+  const action = tooltip(anchor as unknown as Element, '1.2k');
+  const other = tooltip(
+    new TooltipAnchor('http://www.w3.org/1999/xhtml') as unknown as Element,
+    'Other'
+  );
+
+  anchor.dispatchEvent(new Event('pointerenter'));
+  action?.update?.('3.9k');
+  other?.update?.('Unrelated');
+  other?.destroy?.();
+  expect(tip.textContent).toBe('3.9k');
+  expect(classes.has('is-open')).toBe(true);
+
+  window.dispatchEvent(new Event('scroll'));
+  expect(classes.has('is-open')).toBe(false);
+  anchor.dispatchEvent(new Event('pointerenter'));
+  action?.update?.(undefined);
+  expect(classes.has('is-open')).toBe(false);
+  action?.update?.('8.1k');
+  expect(classes.has('is-open')).toBe(false);
+  action?.destroy?.();
+});
+
+it('keeps a tapped SVG tooltip open until an outside tap or scroll', async () => {
+  const { tooltip, anchor, classes } = await setupTooltip();
   const action = tooltip(anchor as unknown as Element, 'Synthetic tooltip');
   const touch = (type: string) => Object.assign(new Event(type), { pointerType: 'touch' });
 
   anchor.dispatchEvent(touch('pointerenter'));
+  action?.update?.('Refreshed tooltip');
   anchor.dispatchEvent(touch('pointerleave'));
-  expect(tip.classList.has('is-open')).toBe(true);
+  expect(classes.has('is-open')).toBe(true);
   window.dispatchEvent(new Event('scroll'));
-  expect(tip.classList.has('is-open')).toBe(false);
+  expect(classes.has('is-open')).toBe(false);
 
   anchor.dispatchEvent(touch('pointerenter'));
   document.dispatchEvent(touch('pointerdown'));
-  expect(tip.classList.has('is-open')).toBe(false);
+  expect(classes.has('is-open')).toBe(false);
   action?.destroy?.();
 });
 

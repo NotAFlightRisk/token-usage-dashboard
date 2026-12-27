@@ -50,7 +50,10 @@ export function* jsonLines(text: string, needle?: string): Generator<Record<stri
   for (const line of text.split('\n')) {
     if (line.length < 2 || (needle && !line.includes(needle))) continue;
     try {
-      yield JSON.parse(line);
+      const record: unknown = JSON.parse(line);
+      if (record && typeof record === 'object' && !Array.isArray(record)) {
+        yield record as Record<string, unknown>;
+      }
     } catch {
       continue;
     }

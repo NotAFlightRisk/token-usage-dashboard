@@ -333,3 +333,18 @@ describe('the OpenCode reader', () => {
     }
   });
 });
+
+it('keeps both Codex turns when a null row interrupts a rollout', () => {
+  const lines = rollout([
+    [10, 2],
+    [20, 4]
+  ])
+    .trimEnd()
+    .split('\n');
+  lines.splice(-1, 0, 'null', '[]', '"stray"', '42');
+  const { events } = codex.parse('/r.jsonl', lines.join('\n'));
+  expect(events.map((event) => [event.input, event.output, event.session])).toEqual([
+    [10, 2, 'roll-1'],
+    [20, 4, 'roll-1']
+  ]);
+});

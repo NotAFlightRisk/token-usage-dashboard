@@ -293,6 +293,21 @@ describe('the OpenCode reader', () => {
     return path;
   };
 
+  it('reads a v2-only database without querying the legacy session table', () => {
+    const path = build();
+    const db = new DatabaseSync(path);
+    db.exec('drop table message; drop table session;');
+    db.close();
+
+    const { events } = opencode.load(path);
+    expect(events.map((event) => event.id).sort()).toEqual([
+      'opencode:msg_b',
+      'opencode:msg_d',
+      'opencode:msg_g'
+    ]);
+    expect(events.find((event) => event.id === 'opencode:msg_d')?.project).toBe('/work/new');
+  });
+
   it('reads both tables, and a message copied across keeps its one id', () => {
     const { events } = opencode.load(build());
     const ids = events.map((event) => event.id).sort();

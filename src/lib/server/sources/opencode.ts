@@ -47,11 +47,14 @@ const V2 = (sessions: string) =>
   ` left join ${sessions} s on s.id = m.session_id where m.type = 'assistant' and ${HAS_TOKENS}`;
 
 /** 2.x copies each session into session_v2, so that one wins and session fills the gaps */
-const sessionsIn = (tables: Set<unknown>) =>
-  tables.has('session_v2')
-    ? '(select id, version, directory from session_v2 union all select id, version, directory' +
-      ' from session where id not in (select id from session_v2))'
-    : 'session';
+function sessionsIn(tables: Set<unknown>) {
+  if (!tables.has('session_v2')) return 'session';
+  if (!tables.has('session')) return 'session_v2';
+  return (
+    '(select id, version, directory from session_v2 union all select id, version, directory' +
+    ' from session where id not in (select id from session_v2))'
+  );
+}
 
 /** OpenCode 1.4 took reasoning out of output, and a session keeps the version it began on */
 const reasoningInOutput = (version: string | null) =>

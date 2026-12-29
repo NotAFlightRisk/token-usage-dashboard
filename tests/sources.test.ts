@@ -18,6 +18,21 @@ const claudeLine = (id: string, usage: Record<string, unknown>, extra = {}) =>
   });
 
 describe('the Claude Code reader', () => {
+  it('skips malformed message identities without losing adjacent usage', () => {
+    const usage = { input_tokens: 8 };
+    const text = [
+      claudeLine('before', usage),
+      claudeLine('bad', usage, { message: { id: 'bad', model: {}, usage } }),
+      claudeLine('bad', usage, { message: { id: [], model: 'claude-opus-5', usage } }),
+      claudeLine('after', usage)
+    ].join('\n');
+
+    expect(claudeCode.parse('/x.jsonl', text).events.map((event) => event.id)).toEqual([
+      'claude-code:before',
+      'claude-code:after'
+    ]);
+  });
+
   it('keeps the largest value seen for a message that was rewritten as it streamed', () => {
     const text = [
       claudeLine('msg_1', { input_tokens: 4, output_tokens: 10, cache_read_input_tokens: 100 }),

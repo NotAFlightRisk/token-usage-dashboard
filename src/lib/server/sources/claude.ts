@@ -15,10 +15,12 @@ export const claudeCode: FileSource = {
     const events: Event[] = [];
 
     for (const line of jsonLines(text, '"usage"')) {
-      const message = line.message as { id?: string; model?: string; usage?: Usage } | undefined;
+      const message = line.message as { id?: unknown; model?: unknown; usage?: Usage } | undefined;
       const usage = message?.usage;
-      if (line.type !== 'assistant' || !usage || !message.id || !message.model) continue;
-      if (message.model.startsWith('<')) continue;
+      if (line.type !== 'assistant' || !usage) continue;
+      if (typeof message.id !== 'string' || !message.id) continue;
+      if (typeof message.model !== 'string' || !message.model || message.model.startsWith('<'))
+        continue;
 
       const ts = Date.parse(String(line.timestamp));
       if (Number.isNaN(ts)) continue;

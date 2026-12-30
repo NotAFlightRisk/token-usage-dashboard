@@ -228,6 +228,27 @@ describe('the Codex reader', () => {
     expect(event.project).toBe('/work/api');
   });
 
+  it('keeps the newest reading per window within a chunk', () => {
+    const lines = rollout([
+      [10, 2],
+      [4, 1],
+      [6, 3]
+    ]).split('\n');
+    const counts = lines.map((line) => JSON.parse(line)).filter((line) => line.payload?.info);
+    counts[0].payload.rate_limits.secondary = { used_percent: 35, window_minutes: 10080 };
+    counts[1].payload.rate_limits.primary.used_percent = 18;
+    counts[2].timestamp = '2026-09-08T08:59:00.000Z';
+    const text = counts.map((line) => JSON.stringify(line)).join('\n');
+
+    const { windows, events } = codex.parse('/r.jsonl', text);
+
+    expect(events).toHaveLength(3);
+    expect(windows).toMatchObject([
+      { id: 'codex-primary', used_percent: 18 },
+      { id: 'codex-secondary', used_percent: 35 }
+    ]);
+  });
+
   it('reads the plan windows that ride along with every count', () => {
     const { windows } = codex.parse('/r.jsonl', rollout([[10, 2]]));
 

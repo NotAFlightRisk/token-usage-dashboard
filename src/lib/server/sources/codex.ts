@@ -36,7 +36,7 @@ export const codex: FileSource = {
 
   parse(path, text, state = {}): Parsed {
     const events: Event[] = [];
-    let windows: Window[] = [];
+    const windows = new Map<string, Window>();
     const rollout = basename(path, '.jsonl');
     let { session = '', project = '', model = 'unknown', forkedAt = '', lastCopy = '' } = state;
 
@@ -88,12 +88,19 @@ export const codex: FileSource = {
       const limits = payload.rate_limits as Record<string, Limit | string> | undefined;
       if (!limits) continue;
       const plan = typeof limits.plan_type === 'string' ? limits.plan_type : '';
-      windows = [
-        window('primary', limits.primary as Limit, plan, ts),
-        window('secondary', limits.secondary as Limit, plan, ts)
-      ].filter((entry): entry is Window => entry !== null);
+      // Match the database upsert even when several updates share one read.
+      for (const slot of ['primary', 'secondary']) {
+        const reading = window(slot, limits[slot] as Limit, plan, ts);
+        if (!reading) continue;
+        const previous = windows.get(slot);
+        if (!previous || ts >= previous.seen_at) windows.set(slot, reading);
+      }
     }
 
-    return { events, windows, state: { session, project, model, forkedAt, lastCopy } };
+    return {
+      events,
+      windows: [...windows.values()],
+      state: { session, project, model, forkedAt, lastCopy }
+    };
   }
 };

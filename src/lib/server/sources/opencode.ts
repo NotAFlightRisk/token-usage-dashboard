@@ -40,11 +40,12 @@ const HAS_TOKENS = "json_extract(m.data, '$.tokens') is not null";
 const V1 = (sessions: string) =>
   `select ${columns('modelID', 'providerID')} from message m` +
   ` left join ${sessions} s on s.id = m.session_id` +
-  ` where json_extract(m.data, '$.role') = 'assistant' and ${HAS_TOKENS}`;
+  ` where json_valid(m.data) and json_extract(m.data, '$.role') = 'assistant' and ${HAS_TOKENS}`;
 
 const V2 = (sessions: string) =>
   `select ${columns('model.id', 'model.providerID')} from session_message m` +
-  ` left join ${sessions} s on s.id = m.session_id where m.type = 'assistant' and ${HAS_TOKENS}`;
+  ` left join ${sessions} s on s.id = m.session_id` +
+  ` where m.type = 'assistant' and json_valid(m.data) and ${HAS_TOKENS}`;
 
 /** 2.x copies each session into session_v2, so that one wins and session fills the gaps */
 function sessionsIn(tables: Set<unknown>) {

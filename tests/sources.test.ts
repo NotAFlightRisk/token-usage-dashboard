@@ -329,6 +329,19 @@ describe('the OpenCode reader', () => {
     return path;
   };
 
+  it('keeps valid usage around malformed JSON in both OpenCode tables', () => {
+    const path = build();
+    const before = opencode.load(path).events;
+    const db = new DatabaseSync(path);
+    db.exec(`
+      insert into message values ('bad1', 'ses_old', '{');
+      insert into session_message values ('bad2', 'ses_new', 'assistant', '{"tokens":');
+    `);
+    db.close();
+
+    expect(opencode.load(path).events).toEqual(before);
+  });
+
   it('reads a v2-only database without querying the legacy session table', () => {
     const path = build();
     const db = new DatabaseSync(path);

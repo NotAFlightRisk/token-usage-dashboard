@@ -18,6 +18,15 @@ const claudeLine = (id: string, usage: Record<string, unknown>, extra = {}) =>
   });
 
 describe('the Claude Code reader', () => {
+  it('keeps valid usage when a JSON exponent exceeds the number range', () => {
+    const text = claudeLine('msg-overflow', { input_tokens: 123, output_tokens: 7 }).replace(
+      '123',
+      '1e999'
+    );
+    const { events } = claudeCode.parse('/a.jsonl', text);
+    expect(events).toMatchObject([{ input: 0, output: 7 }]);
+  });
+
   it('skips malformed message identities without losing adjacent usage', () => {
     const usage = { input_tokens: 8 };
     const text = [

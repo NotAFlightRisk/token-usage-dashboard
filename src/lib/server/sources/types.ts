@@ -60,4 +60,5 @@ export function* jsonLines(text: string, needle?: string): Generator<Record<stri
   }
 }
 
-export const num = (value: unknown) => (typeof value === 'number' && value > 0 ? value : 0);
+export const num = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
